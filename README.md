@@ -3,7 +3,8 @@
 Forecasts how many children will be in HHS care over the next 1 to 28 days, how many will be discharged, and how likely care load is to exceed capacity.
 
 **[Research paper](reports/Research_Paper.pdf)** · **[Executive summary](reports/Executive_Summary.pdf)** · **[Notebook](notebooks/forecasting_analysis.ipynb)**
-<!-- After deploying, add: **[Live dashboard](https://YOUR-APP.streamlit.app)** · **[Demo video](YOUR-LINK)** -->
+
+**[Live dashboard](https://care-load-forecasting-prakhar.streamlit.app)**
 
 ![Early-warning tab of the dashboard](reports/figures/app_3_early_warning.png)
 
