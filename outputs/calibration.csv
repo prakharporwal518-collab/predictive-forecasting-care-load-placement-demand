@@ -1,0 +1,21 @@
+range,forecast,observed,days,period,model
+0%-20%,0.058,0.053,151,validation,Exponential smoothing
+20%-40%,0.313,0.207,29,validation,Exponential smoothing
+40%-60%,0.496,0.786,14,validation,Exponential smoothing
+60%-80%,0.716,0.556,9,validation,Exponential smoothing
+80%-100%,0.885,0.842,19,validation,Exponential smoothing
+0%-20%,0.025,0.062,113,test,Exponential smoothing
+20%-40%,0.318,0.447,38,test,Exponential smoothing
+40%-60%,0.5,0.676,34,test,Exponential smoothing
+60%-80%,0.698,0.56,25,test,Exponential smoothing
+80%-100%,0.878,0.947,19,test,Exponential smoothing
+0%-20%,0.067,0.06,151,validation,SARIMA
+20%-40%,0.293,0.259,27,validation,SARIMA
+40%-60%,0.496,0.364,11,validation,SARIMA
+60%-80%,0.712,0.684,19,validation,SARIMA
+80%-100%,0.895,0.929,14,validation,SARIMA
+0%-20%,0.029,0.0,113,test,SARIMA
+20%-40%,0.32,0.565,23,test,SARIMA
+40%-60%,0.494,0.467,30,test,SARIMA
+60%-80%,0.695,0.75,36,test,SARIMA
+80%-100%,0.858,0.926,27,test,SARIMA

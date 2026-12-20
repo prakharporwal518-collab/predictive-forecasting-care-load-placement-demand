@@ -11,7 +11,7 @@ import pandas as pd
 from statsmodels.tsa.seasonal import STL
 
 from .config import CAPACITY_FACTOR, FIGURES, TARGETS, TEST_START
-from .evaluate import ErrorHistory, add_period
+from .evaluate import ErrorHistory, add_period, precision_recall
 from .models import MODEL_ORDER
 
 BLUE, ORANGE, GREEN, GREY, INK = "#2a78d6", "#eb6834", "#1baf7a", "#9a9890", "#23221f"
@@ -209,3 +209,41 @@ def make_all(rep, daily, bt, metrics, fc, w, warning, imp, cov, selected, deploy
     early_warning(w, warning)
     live_forecast(bt, daily, fc, deployed)
     feature_importance(imp)
+
+
+def alarm_evaluation(test, info, bands, calib):
+    """Confusion matrix, precision-recall, calibration and risk bands on the 2025 test year."""
+    fig, ax = plt.subplots(2, 2, figsize=(9, 7.2))
+    t = info["test"]
+    cm = np.array([[t["true_negative"], t["false_positive"]], [t["false_negative"], t["true_positive"]]])
+    ax[0, 0].imshow(cm, cmap="Blues", vmax=cm.max() * 1.6)
+    for (i, j), v in np.ndenumerate(cm):
+        ax[0, 0].text(j, i, v, ha="center", va="center", fontsize=15, weight="bold")
+    ax[0, 0].set_xticks([0, 1], ["No alarm", "Alarm"])
+    ax[0, 0].set_yticks([0, 1], ["No breach", "Breach"])
+    ax[0, 0].set_title(f"Confusion matrix (days, F1 = {t['f1']:.2f})")
+    ax[0, 0].grid(False)
+    curve, ap = precision_recall(test)
+    ax[0, 1].plot(curve["recall"], curve["precision"], color=BLUE)
+    ax[0, 1].axhline(t["breach_days"] / t["days"], color=GREY, ls="--", lw=1, label="No skill")
+    ax[0, 1].scatter([t["recall"]], [t["precision"]], color=ORANGE, zorder=3, label=f"Alarm level {info['threshold']:.0%}")
+    ax[0, 1].set(title=f"Precision-recall (average precision {ap:.2f})", xlabel="Recall", ylabel="Precision",
+                 xlim=(0, 1.02), ylim=(0, 1.05))
+    ax[0, 1].legend(loc="lower left")
+    ax[1, 0].plot([0, 1], [0, 1], color=GREY, ls="--", lw=1, label="Perfect")
+    for p, c in (("validation", GREEN), ("test", BLUE)):
+        g = calib[calib["period"] == p]
+        ax[1, 0].plot(g["forecast"], g["observed"], "o-", color=c, label=p.capitalize())
+    ax[1, 0].set(title="Calibration", xlabel="Forecast probability", ylabel="Breaches observed",
+                 xlim=(0, 1), ylim=(0, 1.05))
+    ax[1, 0].legend(loc="upper left")
+    x = np.arange(3)
+    for k, (p, c) in enumerate((("validation", GREEN), ("test", BLUE))):
+        g = bands[bands["period"] == p]
+        b = ax[1, 1].bar(x + (k - .5) * .38, 100 * g["breach_rate"], .36, color=c, label=p.capitalize())
+        ax[1, 1].bar_label(b, fmt="%.0f%%", padding=2)
+    ax[1, 1].set_xticks(x, ["LOW", "ELEVATED", "HIGH"])
+    ax[1, 1].set(title="Breaches that followed, by risk band", ylabel="% of days", ylim=(0, 110))
+    ax[1, 1].legend(loc="upper left")
+    ax[1, 1].grid(axis="x", visible=False)
+    _save(fig, "11_alarm_evaluation.png")

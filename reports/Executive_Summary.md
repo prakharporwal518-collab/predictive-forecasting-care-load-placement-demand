@@ -19,7 +19,7 @@ author: "Prakhar Porwal · Unified Mentor Project · December 2026"
 ## Recommended actions
 
 1. **Plan staffed capacity for about 2,790 children in mid-January.** There is a 23% chance of passing 2,700 within 28 days.
-2. **Prepare extra shelter, medical and caseworker cover when the 14-day alarm is raised.** Treat it as a prompt to prepare: about one alarm in three was not followed by a breach.
+2. **Prepare extra shelter, medical and caseworker cover when the 14-day alarm is raised.** In testing, load went over the line on 59% of days rated ELEVATED and 88% of days rated HIGH. Prepare at ELEVATED; start the surge plan at HIGH.
 3. **Publish weekend figures and all routes into care.** Friday and Saturday counts are missing, and recorded transfers and discharges do not fully explain changes in care load.
 
 ## How far can the forecast be trusted?
@@ -38,4 +38,4 @@ We chose a model using data before 2025 and tested it on 2025. The figures below
 
 ## The dashboard
 
-Planners can change the forecast period, compare models, test scenarios such as a tripling of intake, and upload newer data to refresh every forecast.
+Planners can change the forecast period, compare models, test scenarios such as a tripling of intake, and upload newer data to refresh every forecast. Scenarios show the result of an assumed change; they do not prove that an action would cause it. The tool uses daily totals only and holds no personal records.

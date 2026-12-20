@@ -1,0 +1,13 @@
+band,days,breaches,breach_rate,period,model
+LOW,171,11.0,0.064,validation,Exponential smoothing
+ELEVATED,28,16.0,0.571,validation,Exponential smoothing
+HIGH,23,19.0,0.826,validation,Exponential smoothing
+LOW,135,16.0,0.119,test,Exponential smoothing
+ELEVATED,68,40.0,0.588,test,Exponential smoothing
+HIGH,26,23.0,0.885,test,Exponential smoothing
+LOW,166,10.0,0.06,validation,SARIMA
+ELEVATED,27,12.0,0.444,validation,SARIMA
+HIGH,29,24.0,0.828,validation,SARIMA
+LOW,119,2.0,0.017,test,SARIMA
+ELEVATED,55,31.0,0.564,test,SARIMA
+HIGH,55,46.0,0.836,test,SARIMA

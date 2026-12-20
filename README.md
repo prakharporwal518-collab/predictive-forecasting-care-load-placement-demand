@@ -18,6 +18,8 @@ Models were chosen on data before 2025 and tested on 2025, when care load fell b
 | Error compared with a naive forecast | 32% lower for the pre-selected model, 40% lower for SARIMA |
 | Discharge forecast compared with naive | 16% lower error |
 | Surge episodes warned | 3 of 3, 13 days ahead on average |
+| Alarm quality | F1 0.73, precision 67%, recall 80% |
+| Days followed by a breach, by risk band | LOW 12%, ELEVATED 59%, HIGH 88% |
 | Forecast from 21 Dec 2025 | 2,484 now, 2,559 in 28 days (80% interval 2,393 to 2,790) |
 
 **What to know before using these numbers**
@@ -28,6 +30,12 @@ Models were chosen on data before 2025 and tested on 2025, when care load fell b
 - The 80% interval held only 70% of outcomes in the first half of 2025.
 
 ![Model comparison](reports/figures/05_model_comparison.png)
+
+## Is the alarm reliable?
+
+Alarm and risk-band limits were set on data before 2025 and tested on 2025.
+
+![Confusion matrix, precision-recall, calibration and risk bands](reports/figures/11_alarm_evaluation.png)
 
 ## Run it
 
@@ -43,7 +51,7 @@ All results are saved in the repo, so the dashboard starts straight away. To rep
 ```bash
 python scripts/run_pipeline.py     # a few minutes on 2 cores
 pip install -r requirements-dev.txt
-pytest                             # 16 tests
+pytest                             # 30 tests
 ```
 
 ## How it works
@@ -54,6 +62,8 @@ pytest                             # 16 tests
 4. **Forecast.** Naive, moving average, exponential smoothing, SARIMA, random forest, gradient boosting, and an ensemble.
 5. **Walk-forward test.** From every reported day since November 2023, forecast 28 days using only data known that day.
 6. **Measure uncertainty.** Intervals and breach probabilities come from each model's own recent errors.
+
+7. **Validate the alarm.** Confusion matrix, F1, precision-recall curve, calibration and risk-band check on 2025 data.
 
 Tests replace all future data with nonsense and check that forecasts do not change, which guards against data leakage.
 
@@ -67,7 +77,16 @@ Tests replace all future data with nonsense and check that forecasts do not chan
 | MAE, RMSE, MAPE, horizon error, all five KPIs | `src/care_forecast/evaluate.py`, `outputs/` |
 | Care load chart, discharge panel, model comparison, confidence intervals | `app.py` |
 | Horizon selector, model toggle, scenario comparison | `app.py` |
+| Alarm evaluation, calibration, risk bands | `outputs/risk_bands.csv`, `outputs/calibration.csv` |
+| Upload validation, suggested actions | `src/care_forecast/validation.py`, `actions.py` |
 | Research paper, executive summary | `reports/` |
+
+## Responsible use
+
+- **Scenarios are assumptions.** They show the result *if* flows change. They do not prove that an intervention would cause the change.
+- **Uploads are validated.** Missing columns, bad dates, empty or non-numeric cells, negative or implausible values and conflicting duplicates are refused, with the row number.
+- **Privacy.** Only national daily totals are used. Uploads stay in memory for up to 30 minutes and are not saved.
+- **Access control.** To require a password, add `APP_PASSWORD = "..."` to the app's Streamlit secrets. The public demo is open because its data are public totals.
 
 ## Project structure
 

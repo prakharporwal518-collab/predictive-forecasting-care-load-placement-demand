@@ -26,7 +26,7 @@ The program publishes good daily data but has no short-term forecast of care loa
 | Forecast the number of children in HHS care | 5.1, 7 |
 | Estimate future imbalance between intake and exits | 5.2, 7 |
 | Predict short-term discharge demand | 5.2, 7 |
-| Provide early warnings for healthcare planners | 6.2 |
+| Provide early warnings for healthcare planners | 6.2, 6.3 |
 | Quantify forecast uncertainty | 6.1 |
 | Compare statistical and machine-learning approaches | 5 |
 
@@ -181,7 +181,32 @@ Over the whole backtest, all 7 episodes were flagged, 10.7 days ahead on average
 
 ![Figure 9. Care load, capacity line and breach probability in 2025.](figures/08_early_warning.png)
 
-### 6.3 Key performance indicators
+### 6.3 Is the alarm reliable?
+
+Staff and beds would be committed on this signal, so it is evaluated like any classifier, on 229 days of 2025 that played no part in choosing the model or its limits.
+
+| Test year 2025 | Breach followed | No breach |
+|---|---|---|
+| **Alarm raised** | 63 | 31 |
+| **No alarm** | 16 | 119 |
+
+Precision is 67%, recall 80%, F1 0.73 and average precision 0.78, against 0.34 with no skill. F1 on validation was 0.72, so there is no sign of overfitting. Consecutive days share most of their 14-day window, so these days are not independent and the true uncertainty is larger than 229 days suggests.
+
+![Figure 10. Confusion matrix, precision-recall curve, calibration and risk bands.](figures/11_alarm_evaluation.png)
+
+**Calibration.** Forecast probabilities follow observed frequencies in general, but not exactly. In the 20 to 40% range the average forecast was 32% and a breach followed 45% of the time. In the 60 to 80% range the figures were 70% and 56%. Probabilities should be read as approximate.
+
+**Risk bands.** ELEVATED starts at the alarm level that gave the best F1 on validation data. HIGH starts at the lowest level where at least 80% of validation alarms were right, with at least 20 alarms. Both limits are calculated from validation data only.
+
+| Band | Breach followed, validation | Breach followed, test 2025 |
+|---|---|---|
+| LOW (below 35%) | 6% | 12% |
+| ELEVATED (35 to 75%) | 57% | 59% |
+| HIGH (75% or more) | 83% | 88% |
+
+The bands separate real outcomes on unseen data. SARIMA, which the dashboard uses live, has its own limits (30% and 65%), set the same way. Its test figures are better (F1 0.81), but it was picked using 2025 results, so they are optimistic.
+
+### 6.4 Key performance indicators
 
 | KPI | Definition used | Care load | Discharges |
 |---|---|---|---|
@@ -201,7 +226,7 @@ Over the whole backtest, all 7 episodes were flagged, 10.7 days ahead on average
 | Discharges per day | 14 | 10.6 | 9.4 | 9.5 | 4.5 to 14.9 |
 | Transfers per day | 11 | 9.0 | 9.1 | 9.1 | 4.0 to 20.5 |
 
-![Figure 10. Live forecasts with 80% and 95% intervals.](figures/09_live_forecast.png)
+![Figure 11. Live forecasts with 80% and 95% intervals.](figures/09_live_forecast.png)
 
 Recorded discharges are expected to exceed transfers by about 4 a day over the 28 days, yet care load is expected to rise slowly. This is the same gap described in Finding 3: the published flows miss some movements. The risk of exceeding 2,550 children is 35% within 14 days and 67% within 28 days. The risk of exceeding 2,700 within 28 days is 23%.
 
@@ -209,12 +234,20 @@ Recorded discharges are expected to exceed transfers by about 4 a day over the 2
 
 The Streamlit dashboard contains the four required modules (care load forecast chart, discharge demand panel, model selection and comparison, confidence intervals) and the three user controls (horizon selector, model toggle, scenario comparison). It also has an early-warning tab where planners enter their real capacity, and it accepts a newer CSV and re-fits every model.
 
-![Figure 11. Early-warning tab of the dashboard.](figures/app_3_early_warning.png)
+**From signal to action.** The early-warning tab lists the signals behind the current risk, such as room below capacity, recent growth, and children in CBP custody, each with a suggestion. It also gives actions for the current band. The signals are patterns in the data, not proven causes.
+
+**What-if scenarios are assumptions.** They show what care load would be if daily flows changed by a chosen amount. They do not show that any policy or intervention would produce that change. Establishing that would need an experiment or a causal study.
+
+**Uploaded files are validated.** A file is refused if it has missing columns, unreadable or future dates, empty cells, text in number columns, negative or implausibly large values, or different values for the same date. The message names the row to fix. Exact duplicates are removed, and long gaps or sudden jumps raise a warning.
+
+**Privacy.** The data are national daily totals with no personal records. Uploads are held in memory for up to 30 minutes and are not saved, and columns the model does not need are dropped. A password can be required through a server-side secret before the tool is used with non-public data.
+
+![Figure 12. Early-warning tab of the dashboard.](figures/app_3_early_warning.png)
 
 ## 9. Recommendations
 
 1. **Plan capacity on the upper bound, not the central forecast.** For mid-January 2026, that means about 2,790 places rather than 2,560.
-2. **Review staffing when the 14-day breach probability passes the alarm level.** In testing, about two alarms in three were followed by a breach, so use it to start preparation, not to commit spending.
+2. **Review staffing when the 14-day breach probability passes the alarm level.** In testing, about two alarms in three were followed by a breach, so use ELEVATED risk to start preparation. At HIGH risk a breach followed on 88% of test days, which supports starting the surge plan.
 3. **Use 1 to 14 day forecasts for staffing and 15 to 28 day forecasts for scenario planning.** For exponential smoothing, error is about four times larger at 15 to 28 days than in the first week.
 4. **Publish weekend counts and all routes into care.** This would remove the largest known gap in the data.
 5. **Re-run the model comparison every quarter.** The best model changed between 2024 and 2025.
@@ -224,6 +257,7 @@ The Streamlit dashboard contains the four required modules (care load forecast c
 - The models cannot foresee policy changes. Forecasts made in December 2024 for January 2025 were wrong by about 1,050 to 1,210 children for most models.
 - Real capacity is unknown, so the capacity line is a stand-in.
 - Scenarios are arithmetic on assumed flows, not causal estimates.
+- The password option is basic protection. Use with non-public data would need individual accounts and audit logs.
 - The data are national totals. They cannot guide decisions on a single shelter or child.
 - Useful next steps are border-encounter data as a leading indicator, shelter-level capacity, and intervals that adapt faster after a sudden change.
 

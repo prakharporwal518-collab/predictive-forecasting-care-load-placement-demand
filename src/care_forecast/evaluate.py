@@ -196,3 +196,52 @@ def robustness(bt, target, model) -> dict:
     a = (g[model] - g["actual"]).abs().groupby(mo).mean()
     b = (g[BASELINE] - g["actual"]).abs().groupby(mo).mean()
     return {"months_won": int((a < b).sum()), "months": len(a), "share_%": float(100 * (a < b).mean())}
+
+
+# ---------------------------------------------------------------- validating the alarm
+def unbreached(w: pd.DataFrame) -> pd.DataFrame:
+    """Days on which an alarm is meaningful: line not yet crossed, outcome known."""
+    return w[~w["already_above"]].dropna(subset=["probability", "breach"])
+
+
+def confusion(w: pd.DataFrame, threshold: float) -> dict:
+    d = unbreached(w)
+    alarm, y = d["probability"] >= threshold, d["breach"] == 1
+    return {"true_positive": int((alarm & y).sum()), "false_positive": int((alarm & ~y).sum()),
+            "false_negative": int((~alarm & y).sum()), "true_negative": int((~alarm & ~y).sum())}
+
+
+def precision_recall(w: pd.DataFrame) -> tuple[pd.DataFrame, float]:
+    """Precision-recall curve and average precision."""
+    from sklearn.metrics import average_precision_score, precision_recall_curve
+
+    d = unbreached(w)
+    p, r, _ = precision_recall_curve(d["breach"], d["probability"])
+    return (pd.DataFrame({"precision": p, "recall": r}),
+            float(average_precision_score(d["breach"], d["probability"])))
+
+
+def reliability(w: pd.DataFrame, edges=(0, .2, .4, .6, .8, 1.0)) -> pd.DataFrame:
+    """Calibration: forecast probability against how often a breach really followed."""
+    d = unbreached(w)
+    g = d.groupby(pd.cut(d["probability"], edges, include_lowest=True), observed=True)
+    out = g.agg(forecast=("probability", "mean"), observed=("breach", "mean"), days=("breach", "size"))
+    out.insert(0, "range", [f"{max(i.left, 0):.0%}-{i.right:.0%}" for i in out.index])
+    return out.reset_index(drop=True)
+
+
+def high_risk_cutoff(val: pd.DataFrame, start: float, precision=0.80, min_alarms=20) -> float:
+    """Lowest level above ``start`` at which 80% of validation alarms were right."""
+    for t in np.arange(start + 0.05, 0.96, 0.05).round(2):
+        s = warning_scores(val, t)
+        if s["alarms"] >= min_alarms and s["precision"] >= precision:
+            return float(t)
+    return round(min(2 * start, 0.9), 2)
+
+
+def risk_bands(w: pd.DataFrame, elevated: float, high: float) -> pd.DataFrame:
+    """Do the LOW / ELEVATED / HIGH bands separate real outcomes?"""
+    d = unbreached(w)
+    band = pd.cut(d["probability"], [-1, elevated, high, 2], right=False, labels=["LOW", "ELEVATED", "HIGH"])
+    out = d.groupby(band, observed=False)["breach"].agg(days="size", breaches="sum", breach_rate="mean")
+    return out.rename_axis("band").reset_index()

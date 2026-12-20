@@ -12,6 +12,7 @@
   "early_warning": {
     "model": "Exponential smoothing",
     "threshold": 0.35,
+    "high_threshold": 0.75,
     "validation": {
       "threshold": 0.35,
       "days": 222,
@@ -21,7 +22,12 @@
       "recall": 0.7608695652173914,
       "f1": 0.7216494845360825,
       "brier": 0.09621149815861067,
-      "brier_no_skill": 0.16427238048859671
+      "brier_no_skill": 0.16427238048859671,
+      "true_positive": 35,
+      "false_positive": 16,
+      "false_negative": 11,
+      "true_negative": 160,
+      "average_precision": 0.7513849659203024
     },
     "test": {
       "threshold": 0.35,
@@ -32,12 +38,18 @@
       "recall": 0.7974683544303798,
       "f1": 0.7283236994219653,
       "brier": 0.13410359049005338,
-      "brier_no_skill": 0.2259682309643218
+      "brier_no_skill": 0.2259682309643218,
+      "true_positive": 63,
+      "false_positive": 31,
+      "false_negative": 16,
+      "true_negative": 119,
+      "average_precision": 0.781569904263849
     }
   },
   "early_warning_deployed": {
     "model": "SARIMA",
     "threshold": 0.3,
+    "high_threshold": 0.65,
     "validation": {
       "threshold": 0.3,
       "days": 222,
@@ -47,7 +59,12 @@
       "recall": 0.782608695652174,
       "f1": 0.7058823529411765,
       "brier": 0.09568259159499835,
-      "brier_no_skill": 0.16427238048859671
+      "brier_no_skill": 0.16427238048859671,
+      "true_positive": 36,
+      "false_positive": 20,
+      "false_negative": 10,
+      "true_negative": 156,
+      "average_precision": 0.742804224434767
     },
     "test": {
       "threshold": 0.3,
@@ -58,7 +75,12 @@
       "recall": 0.9746835443037974,
       "f1": 0.8148148148148148,
       "brier": 0.10377365356622999,
-      "brier_no_skill": 0.2259682309643218
+      "brier_no_skill": 0.2259682309643218,
+      "true_positive": 77,
+      "false_positive": 33,
+      "false_negative": 2,
+      "true_negative": 117,
+      "average_precision": 0.8484381640278004
     }
   },
   "targets": {

@@ -1,4 +1,6 @@
 """Streamlit dashboard: forecasts, model comparison, early warning and scenarios."""
+import hmac
+import io
 import json
 import sys
 from pathlib import Path
@@ -10,15 +12,43 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 from care_forecast import config  # noqa: E402
+from care_forecast.actions import ACTIONS, risk_level, signals  # noqa: E402
 from care_forecast.data import load_raw, to_daily  # noqa: E402
-from care_forecast.evaluate import ErrorHistory, add_period  # noqa: E402
+from care_forecast.evaluate import ErrorHistory, add_period, precision_recall  # noqa: E402
 from care_forecast.forecast import forecast_all, scenario  # noqa: E402
 from care_forecast.models import FAMILY, MODEL_ORDER  # noqa: E402
+from care_forecast.validation import check_upload  # noqa: E402
 
 BLUE, ORANGE, GREEN, GREY, INK = "#2a78d6", "#eb6834", "#1baf7a", "#9a9890", "#1f2430"
 COLORS = dict(zip(MODEL_ORDER, [GREY, "#c9a227", GREEN, BLUE, "#8a5cd1", ORANGE, "#d1487f"]))
 
 st.set_page_config(page_title="Care Load & Placement Demand", page_icon="📈", layout="wide")
+
+
+# ------------------------------------------------------------------ access control
+def require_password():
+    """Ask for a password when APP_PASSWORD is set in Streamlit secrets; otherwise stay open.
+
+    The bundled data are public national totals, so the demo is open. Set the secret before
+    using the app with any non-public file.
+    """
+    try:
+        expected = str(st.secrets["APP_PASSWORD"])
+    except (KeyError, FileNotFoundError):
+        return
+    if st.session_state.get("signed_in"):
+        return
+    st.title("Sign in")
+    given = st.text_input("Password", type="password")
+    if given and hmac.compare_digest(given.encode(), expected.encode()):
+        st.session_state["signed_in"] = True
+        st.rerun()
+    if given:
+        st.error("Wrong password.")
+    st.stop()
+
+
+require_password()
 
 
 # ------------------------------------------------------------------ data
@@ -28,7 +58,8 @@ def load_outputs():
     return (pd.read_parquet(o / "backtest.parquet"), pd.read_csv(o / "metrics.csv"),
             pd.read_csv(o / "latest_forecasts.csv", parse_dates=["date"]),
             pd.read_csv(o / "early_warning.csv", parse_dates=["origin"]),
-            json.loads((o / "kpis.json").read_text()))
+            json.loads((o / "kpis.json").read_text()),
+            pd.read_csv(o / "risk_bands.csv"), pd.read_csv(o / "calibration.csv"))
 
 
 @st.cache_data
@@ -36,11 +67,10 @@ def load_daily():
     return to_daily(load_raw(config.RAW_CSV))
 
 
-@st.cache_data(show_spinner="Re-fitting all models on your file (about 20 seconds)...")
-def refit(raw: bytes):
-    import io
-    d = to_daily(load_raw(io.BytesIO(raw)))
-    return d, forecast_all(d, config.TARGETS)
+# Uploaded data are kept in memory only, for at most 30 minutes, and never written to disk.
+@st.cache_data(show_spinner="Re-fitting all models on your file (about 20 seconds)...", ttl=1800, max_entries=3)
+def refit(d: pd.DataFrame):
+    return forecast_all(d, config.TARGETS)
 
 
 @st.cache_resource
@@ -48,7 +78,7 @@ def history(target, model):
     return ErrorHistory(load_outputs()[0], target, model)
 
 
-bt, metrics, forecasts, warn_hist, kpis = load_outputs()
+bt, metrics, forecasts, warn_hist, kpis, bands, calibration = load_outputs()
 daily = load_daily()
 deployed = kpis["deployed"]
 
@@ -63,12 +93,20 @@ with st.sidebar:
     st.divider()
     up = st.file_uploader("Update with a newer CSV", type="csv",
                           help="Same columns as the HHS file. All models are re-fitted.")
+    st.caption("Upload daily totals only, never records about individual children. Files are checked, "
+               "kept in memory for up to 30 minutes and not saved.")
     if up:
-        try:
-            daily, forecasts = refit(up.getvalue())
-            st.success("Forecast updated from your file.")
-        except Exception as exc:
-            st.error(f"Could not use this file: {exc}")
+        check = check_upload(io.BytesIO(up.getvalue()))
+        for w in check.warnings:
+            st.warning(w)
+        if check.ok:
+            try:
+                forecasts, daily = refit(check.data), check.data
+                st.success(f"Forecast updated from {int(daily['observed'].sum())} reports.")
+            except Exception:
+                st.error("The file passed the checks but the models could not be fitted. Showing the original data.")
+        else:
+            st.error("File not used. Please fix:\n\n" + "\n".join(f"- {e}" for e in check.errors))
 
 model_for = {t: deployed[t] if use_best else manual for t in config.TARGETS}
 last = daily.index[daily["observed"]][-1]
@@ -156,21 +194,29 @@ with tabs[2]:
     probs = history("care_load", model_for["care_load"]).breach_probability(
         last, load, cap, window=horizon, cumulative=True)
     p = probs[-1]
-    threshold = kpis["early_warning_deployed"]["threshold"]
-    state = ("HIGH", st.error) if p >= 2 * threshold else ("ELEVATED", st.warning) if p >= threshold else ("LOW", st.success)
+    threshold, high = (kpis["early_warning_deployed"][k] for k in ("threshold", "high_threshold"))
+    risk = risk_level(p, threshold, high)
+    box = {"HIGH": st.error, "ELEVATED": st.warning, "LOW": st.success}[risk]
     cross = np.flatnonzero(probs >= threshold)
-    msg = (f"**{state[0]} risk: {p:.0%} chance** that care load exceeds {cap:,} at least once in the next {horizon} days.")
+    msg = (f"**{risk} risk: {p:.0%} chance** that care load exceeds {cap:,} at least once in the next {horizon} days.")
     if len(cross):
         msg += f" The alarm level ({threshold:.0%}) is reached by {days[cross[0]]:%d %b}."
-    state[1](msg)
+    box(msg)
     a, b = st.columns(2)
     fig = forecast_chart("care_load", 60)
     fig.add_hline(y=cap, line=dict(color=ORANGE, dash="dash"), annotation_text="Capacity")
     a.plotly_chart(style(fig, 360), width="stretch")
     fig = go.Figure(go.Scatter(x=days[:horizon], y=probs, mode="lines", fill="tozeroy", line_color=ORANGE, name="Breach probability"))
-    fig.add_hline(y=threshold, line=dict(color=GREY, dash="dash"), annotation_text="Alarm level")
+    fig.add_hline(y=threshold, line=dict(color=GREY, dash="dash"), annotation_text="Elevated")
+    fig.add_hline(y=high, line=dict(color=INK, dash="dot"), annotation_text="High")
     fig.update_yaxes(range=[0, 1.02], tickformat=".0%")
     b.plotly_chart(style(fig, 360, "Chance of breach by this date"), width="stretch")
+    st.subheader("Signals behind the risk, and what to do")
+    st.dataframe(signals(daily, load, cap, horizon), hide_index=True, width="stretch")
+    st.markdown(f"**Suggested actions at {risk} risk**\n" + "\n".join(f"- {x}" for x in ACTIONS[risk]))
+    st.caption("Signals are patterns in the data, not proven causes. Suggestions support a planner's judgement; "
+               "they are not automatic decisions.")
+
     s, t = kpis["surge_lead_time_days"], kpis["early_warning"]["test"]
     st.subheader("How good were the alarms on unseen 2025 data?")
     m = st.columns(4)
@@ -181,10 +227,55 @@ with tabs[2]:
     st.caption("Tested with a 14-day window, a capacity line of 105% of the trailing 28-day average, and the model and "
                "alarm level fixed on 2024 data. Only three separate episodes occurred in 2025, so treat "
                "the lead time as indicative.")
+    with st.expander("Alarm evaluation: confusion matrix, F1, precision-recall, calibration and risk bands"):
+        pick = st.radio("Model", ["early_warning", "early_warning_deployed"], horizontal=True, format_func=lambda k: {
+            "early_warning": f"{kpis['early_warning']['model']} (chosen on pre-2025 data, fair test)",
+            "early_warning_deployed": f"{kpis['early_warning_deployed']['model']} (used live)"}.get(k, k))
+        info = kpis[pick]
+        t = info["test"]
+        m = st.columns(5)
+        for col, (lab, v) in zip(m, [("Precision", f"{t['precision']:.0%}"), ("Recall", f"{t['recall']:.0%}"),
+                                     ("F1", f"{t['f1']:.2f}"), ("Average precision", f"{t['average_precision']:.2f}"),
+                                     ("Brier score", f"{t['brier']:.3f}")]):
+            col.metric(lab, v)
+        st.caption(f"Brier score: lower is better; a forecast with no skill scores {t['brier_no_skill']:.3f}.")
+        a, b = st.columns(2)
+        cm = [[t["true_negative"], t["false_positive"]], [t["false_negative"], t["true_positive"]]]
+        fig = go.Figure(go.Heatmap(z=cm, x=["No alarm", "Alarm"], y=["No breach", "Breach"], text=cm,
+                                   texttemplate="%{text}", textfont_size=20, colorscale="Blues", showscale=False,
+                                   zmax=max(map(max, cm)) * 1.6, zmin=0))
+        fig.update_yaxes(autorange="reversed")
+        a.markdown("**Confusion matrix (days)**")
+        a.plotly_chart(style(fig, 300), width="stretch")
+        h = warn_hist[(warn_hist["model"] == info["model"]) & (warn_hist["origin"] >= config.TEST_START)]
+        curve, _ = precision_recall(h)
+        fig = go.Figure(go.Scatter(x=curve["recall"], y=curve["precision"], mode="lines", line_color=BLUE, name="Model"))
+        fig.add_hline(y=t["breach_days"] / t["days"], line=dict(color=GREY, dash="dash"), annotation_text="No skill")
+        fig.update_xaxes(title="Recall", range=[0, 1.02])
+        fig.update_yaxes(range=[0, 1.05])
+        b.markdown("**Precision-recall curve**")
+        b.plotly_chart(style(fig, 300, "Precision"), width="stretch")
+        a, b = st.columns(2)
+        fig = go.Figure(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color=GREY, dash="dash"), name="Perfect"))
+        for per, col in (("validation", GREEN), ("test", BLUE)):
+            g = calibration[(calibration["model"] == info["model"]) & (calibration["period"] == per)]
+            fig.add_scatter(x=g["forecast"], y=g["observed"], mode="lines+markers", line_color=col, name=per.capitalize())
+        fig.update_xaxes(title="Forecast probability", tickformat=".0%")
+        fig.update_yaxes(tickformat=".0%")
+        a.markdown("**Calibration**")
+        a.plotly_chart(style(fig, 300, "Breaches observed"), width="stretch")
+        b.markdown("**Do the risk bands hold?** Share of days followed by a breach:")
+        g = bands[bands["model"] == info["model"]].pivot(index="band", columns="period", values="breach_rate")
+        g = g.loc[["LOW", "ELEVATED", "HIGH"], ["validation", "test"]] * 100
+        b.dataframe(g.style.format("{:.0f}%"), width="stretch")
+        b.caption(f"LOW is below {info['threshold']:.0%} and HIGH is {info['high_threshold']:.0%} or more. Both limits were "
+                  "set on data before 2025, for a 14-day window.")
 
 # ------------------------------------------------------------------ 4 scenarios
 with tabs[3]:
-    st.markdown("Compare two what-if cases with the baseline forecast.")
+    st.info("**These are assumptions, not predicted effects of an action.** The chart shows what care load would be "
+            "*if* daily flows changed by the amounts you set. The data cannot show that any policy or intervention "
+            "would cause such a change.")
     cols = st.columns(2)
     cases = {}
     for col, name, d_in, d_out in [(cols[0], "Scenario A", 200, 0), (cols[1], "Scenario B", 200, 100)]:
@@ -252,5 +343,7 @@ with tabs[5]:
   held only about 70% of outcomes, because the system changed faster than past errors suggested.
 - **Flows do not fully explain the load.** Between consecutive reports, care load rises even when recorded discharges exceed
   transfers, so the file does not capture every movement. Care load is therefore forecast directly.
+- **Privacy.** The file holds national daily totals and no personal data. Uploads are checked, held in memory for up to
+  30 minutes and never saved. A password can be switched on with the `APP_PASSWORD` secret.
 - **Limits.** The models cannot foresee policy changes. Use them to support planning, not to make decisions about any child.
 """)

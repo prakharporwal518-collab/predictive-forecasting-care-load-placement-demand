@@ -71,15 +71,25 @@ def main(reuse: bool):
         test = w[w["origin"] >= cut]
         grid = [ev.warning_scores(val, t) for t in np.arange(0.1, 0.91, 0.05).round(2)]
         th = max(grid, key=lambda r: r["f1"])["threshold"]
+        high = ev.high_risk_cutoff(val, th)
         lead = ev.lead_times(w, th)
         lead["period"] = np.where(lead["episode_start"] >= cut, "test", "validation")
-        return w, lead, {"model": model, "threshold": float(th),
-                         "validation": ev.warning_scores(val, th), "test": ev.warning_scores(test, th)}
+        info = {"model": model, "threshold": float(th), "high_threshold": high}
+        for name, part in (("validation", val), ("test", test)):
+            info[name] = {**ev.warning_scores(part, th), **ev.confusion(part, th),
+                          "average_precision": ev.precision_recall(part)[1]}
+        bands = pd.concat([ev.risk_bands(part, th, high).assign(period=name)
+                           for name, part in (("validation", val), ("test", test))])
+        calib = pd.concat([ev.reliability(part).assign(period=name)
+                           for name, part in (("validation", val), ("test", test))])
+        return w.assign(model=model), lead, info, bands.assign(model=model), calib.assign(model=model)
 
-    w, lead, warning = warn(selected["care_load"])
-    w.round(4).to_csv(out / "early_warning.csv", index=False)
+    w, lead, warning, bands, calib = warn(selected["care_load"])
+    w2, _, warning_dep, bands2, calib2 = warn(deployed["care_load"])
+    pd.concat([w, w2]).round(4).to_csv(out / "early_warning.csv", index=False)
+    pd.concat([bands, bands2]).round(3).to_csv(out / "risk_bands.csv", index=False)
+    pd.concat([calib, calib2]).round(3).to_csv(out / "calibration.csv", index=False)
     lead.to_csv(out / "surge_episodes.csv", index=False)
-    _, _, warning_dep = warn(deployed["care_load"])
 
     # 4. live forecasts
     fc = forecast_all(daily, config.TARGETS)
@@ -111,6 +121,7 @@ def main(reuse: bool):
     (out / "kpis.json").write_text(json.dumps(kpi, indent=2, default=lambda v: round(float(v), 4)))
 
     plots.make_all(reported, daily, bt, metrics, fc, w, warning, imp, cov, selected, deployed)
+    plots.alarm_evaluation(w[w["origin"] >= config.TEST_START], warning, bands, calib)
     print("Validation choice:", selected, "\nDeployed:", deployed, "\nAll outputs written.")
 
 
