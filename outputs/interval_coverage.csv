@@ -1,0 +1,31 @@
+period,level,coverage,mean_width,target,model
+test Jan-Jun 2025,0.8,0.695,557.916,care_load,Exponential smoothing
+test Jan-Jun 2025,0.95,0.869,818.817,care_load,Exponential smoothing
+test Jul-Dec 2025,0.8,0.966,310.446,care_load,Exponential smoothing
+test Jul-Dec 2025,0.95,0.998,458.033,care_load,Exponential smoothing
+validation,0.8,0.815,1187.253,care_load,Exponential smoothing
+validation,0.95,0.891,1750.985,care_load,Exponential smoothing
+test Jan-Jun 2025,0.8,0.697,578.289,care_load,SARIMA
+test Jan-Jun 2025,0.95,0.834,842.099,care_load,SARIMA
+test Jul-Dec 2025,0.8,0.968,292.787,care_load,SARIMA
+test Jul-Dec 2025,0.95,0.999,479.776,care_load,SARIMA
+validation,0.8,0.806,1352.778,care_load,SARIMA
+validation,0.95,0.895,2027.562,care_load,SARIMA
+test Jan-Jun 2025,0.8,0.498,27.807,discharges,Ensemble average
+test Jan-Jun 2025,0.95,0.685,48.779,discharges,Ensemble average
+test Jul-Dec 2025,0.8,0.861,20.956,discharges,Ensemble average
+test Jul-Dec 2025,0.95,0.95,35.887,discharges,Ensemble average
+validation,0.8,0.775,96.887,discharges,Ensemble average
+validation,0.95,0.918,150.637,discharges,Ensemble average
+test Jan-Jun 2025,0.8,0.565,26.295,transfers,Ensemble average
+test Jan-Jun 2025,0.95,0.741,41.205,transfers,Ensemble average
+test Jul-Dec 2025,0.8,0.776,13.693,transfers,Ensemble average
+test Jul-Dec 2025,0.95,0.919,23.158,transfers,Ensemble average
+validation,0.8,0.84,200.181,transfers,Ensemble average
+validation,0.95,0.929,328.706,transfers,Ensemble average
+test Jan-Jun 2025,0.8,0.584,19.314,transfers,SARIMA
+test Jan-Jun 2025,0.95,0.803,31.714,transfers,SARIMA
+test Jul-Dec 2025,0.8,0.779,13.936,transfers,SARIMA
+test Jul-Dec 2025,0.95,0.927,23.916,transfers,SARIMA
+validation,0.8,0.829,252.349,transfers,SARIMA
+validation,0.95,0.909,611.548,transfers,SARIMA

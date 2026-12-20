@@ -1,0 +1,11 @@
+target,model,horizons,mean_loss_diff,t_stat,p_value
+care_load,Exponential smoothing,1-7,-18.1558,-0.9307,0.352
+care_load,Exponential smoothing,1-28,-61.9054,-1.4763,0.1399
+care_load,SARIMA,1-7,-32.8529,-1.7657,0.0775
+care_load,SARIMA,1-28,-79.9204,-1.5381,0.124
+discharges,Ensemble average,1-7,-2.9109,-2.2544,0.0242
+discharges,Ensemble average,1-28,-2.0829,-2.4429,0.0146
+transfers,Ensemble average,1-7,0.9215,0.6509,0.5151
+transfers,Ensemble average,1-28,2.959,1.0764,0.2818
+transfers,SARIMA,1-7,-0.8169,-3.7872,0.0002
+transfers,SARIMA,1-28,-0.9086,-5.0371,0.0

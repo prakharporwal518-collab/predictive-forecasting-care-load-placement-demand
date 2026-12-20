@@ -1,0 +1,8 @@
+episode_start,warned,first_alarm,lead_days,period
+2024-02-07,True,2024-02-07,14.0,validation
+2024-04-21,True,2024-04-23,7.0,validation
+2024-08-18,True,2024-08-20,9.0,validation
+2024-11-21,True,2024-11-28,6.0,validation
+2025-03-30,True,2025-03-30,11.0,test
+2025-09-03,True,2025-09-03,14.0,test
+2025-11-13,True,2025-11-13,14.0,test

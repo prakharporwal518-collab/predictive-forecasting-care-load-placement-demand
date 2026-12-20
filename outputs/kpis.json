@@ -1,0 +1,145 @@
+{
+  "selected_on_validation": {
+    "care_load": "Exponential smoothing",
+    "discharges": "Ensemble average",
+    "transfers": "Ensemble average"
+  },
+  "deployed": {
+    "care_load": "SARIMA",
+    "discharges": "Ensemble average",
+    "transfers": "SARIMA"
+  },
+  "early_warning": {
+    "model": "Exponential smoothing",
+    "threshold": 0.35,
+    "validation": {
+      "threshold": 0.35,
+      "days": 222,
+      "breach_days": 46,
+      "alarms": 51,
+      "precision": 0.6862745098039216,
+      "recall": 0.7608695652173914,
+      "f1": 0.7216494845360825,
+      "brier": 0.09621149815861067,
+      "brier_no_skill": 0.16427238048859671
+    },
+    "test": {
+      "threshold": 0.35,
+      "days": 229,
+      "breach_days": 79,
+      "alarms": 94,
+      "precision": 0.6702127659574468,
+      "recall": 0.7974683544303798,
+      "f1": 0.7283236994219653,
+      "brier": 0.13410359049005338,
+      "brier_no_skill": 0.2259682309643218
+    }
+  },
+  "early_warning_deployed": {
+    "model": "SARIMA",
+    "threshold": 0.3,
+    "validation": {
+      "threshold": 0.3,
+      "days": 222,
+      "breach_days": 46,
+      "alarms": 56,
+      "precision": 0.6428571428571429,
+      "recall": 0.782608695652174,
+      "f1": 0.7058823529411765,
+      "brier": 0.09568259159499835,
+      "brier_no_skill": 0.16427238048859671
+    },
+    "test": {
+      "threshold": 0.3,
+      "days": 229,
+      "breach_days": 79,
+      "alarms": 110,
+      "precision": 0.7,
+      "recall": 0.9746835443037974,
+      "f1": 0.8148148148148148,
+      "brier": 0.10377365356622999,
+      "brier_no_skill": 0.2259682309643218
+    }
+  },
+  "targets": {
+    "care_load": {
+      "Exponential smoothing": {
+        "forecast_accuracy_%": 93.98084071470429,
+        "MAE": 145.3017957014098,
+        "RMSE": 300.3755693040554,
+        "MAPE": 5.459779457388119,
+        "skill_vs_naive_%": 31.680305521356377,
+        "stability_index": 97.0199128593597,
+        "robustness": {
+          "months_won": 16,
+          "months": 26,
+          "share_%": 61.53846153846154
+        }
+      },
+      "SARIMA": {
+        "forecast_accuracy_%": 94.68222622422448,
+        "MAE": 128.37043217009474,
+        "RMSE": 258.51947456046014,
+        "MAPE": 4.903713031281883,
+        "skill_vs_naive_%": 39.64129167422791,
+        "stability_index": 98.11605683960644,
+        "robustness": {
+          "months_won": 14,
+          "months": 26,
+          "share_%": 53.84615384615385
+        }
+      }
+    },
+    "discharges": {
+      "Ensemble average": {
+        "forecast_accuracy_%": 49.676265244359215,
+        "MAE": 11.644007395424081,
+        "RMSE": 23.016821302280313,
+        "MAPE": 81.9586806939206,
+        "skill_vs_naive_%": 15.934828311142258,
+        "stability_index": 88.486697779596,
+        "robustness": {
+          "months_won": 24,
+          "months": 26,
+          "share_%": 92.3076923076923
+        }
+      }
+    },
+    "transfers": {
+      "Ensemble average": {
+        "forecast_accuracy_%": 7.803137728164117,
+        "MAE": 12.712172405823898,
+        "RMSE": 27.15954243704071,
+        "MAPE": 137.4141795188762,
+        "skill_vs_naive_%": -32.838026468315306,
+        "stability_index": 81.7656394436304,
+        "robustness": {
+          "months_won": 21,
+          "months": 26,
+          "share_%": 80.76923076923077
+        }
+      },
+      "SARIMA": {
+        "forecast_accuracy_%": 37.242587284825944,
+        "MAE": 8.65303905708343,
+        "RMSE": 18.71263684081961,
+        "MAPE": 81.67207817471713,
+        "skill_vs_naive_%": 9.578583848531686,
+        "stability_index": 84.42784265791153,
+        "robustness": {
+          "months_won": 24,
+          "months": 26,
+          "share_%": 92.3076923076923
+        }
+      }
+    }
+  },
+  "surge_lead_time_days": {
+    "test_episodes": 3,
+    "test_warned": 3,
+    "test_mean": 13.0,
+    "all_episodes": 7,
+    "all_warned": 7,
+    "all_mean": 10.714285714285714
+  }
+}
