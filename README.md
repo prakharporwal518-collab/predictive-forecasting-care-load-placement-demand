@@ -4,7 +4,7 @@ Forecasts how many children will be in HHS care over the next 1 to 28 days, how 
 
 **[Research paper](reports/Research_Paper.pdf)** · **[Executive summary](reports/Executive_Summary.pdf)** · **[Notebook](notebooks/forecasting_analysis.ipynb)**
 
-**[Live dashboard](https://care-load-forecasting-prakhar.streamlit.app)**
+**[Live dashboard](https://care-load-forecasting-prakhar.streamlit.app)** · **[Demo video](https://drive.google.com/file/d/1_OrlRjJOF_K3rg-O3dc3UwcoNbRXMs1J/view)**
 
 ![Early-warning tab of the dashboard](reports/figures/app_3_early_warning.png)
 
